@@ -87,8 +87,9 @@ def fit_surrogate(train_df, feature_names, teacher):
     ranked = np.array(feature_names)[np.argsort(teacher.feature_importances_)]
     print(f"Top forest drivers: {[str(f) for f in ranked[-3:][::-1]]}")
 
-    # Regression target for the surrogate.
-    target = sample["target"].values
+    # REGRESSION TARGET FIX:
+    # To maximize fidelity, we train the surrogate on the teachers predictions rather than the datasets ground truth. This forces the surrogate to optimize for mimicking the forest's exact decision boundaries.
+    target = teacher.predict(sample[feature_names].values)
 
     param_grid = {
         "n_estimators": [300, 600],
