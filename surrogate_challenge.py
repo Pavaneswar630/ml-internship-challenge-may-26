@@ -107,8 +107,19 @@ def fit_surrogate(train_df, feature_names, teacher):
     search.fit(X, target)
 
     print(f"Best CV score (R^2): {search.best_score_:.4f}")
-    print(f"Best params       : {search.best_params_}")
-    return search.best_estimator_, scaler
+    print(f"Best params        : {search.best_params_}")
+
+    # --- NEW FIX: REFIT ON 100% OF THE DATA ---
+    # The grid search only used 50% of the data for speed. 
+    # We must train the final model on the full dataset to maximize fidelity.
+    scaler_full = StandardScaler().fit(train_df[feature_names])
+    X_full = scaler_full.transform(train_df[feature_names])
+    target_full = teacher.predict(train_df[feature_names].values)
+    
+    final_surrogate = search.best_estimator_
+    final_surrogate.fit(X_full, target_full)
+
+    return final_surrogate, scaler_full
 
 
 def evaluate(teacher, surrogate, scaler, X_test, y_test, feature_names):
